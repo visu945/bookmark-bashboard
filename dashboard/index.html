@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser Bookmarks Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <script src="bookmarks.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>My Bookmarks</h1>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Quick access to your Chrome and Edge favorites</p>
+
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Search by name or URL... (Press '/' to focus)"
+                    autocomplete="off">
+            </div>
+
+            <div class="filters">
+                <button class="filter-btn active" data-browser="all">All</button>
+                <button class="filter-btn" data-browser="Chrome">Chrome</button>
+                <button class="filter-btn" data-browser="Edge">Edge</button>
+            </div>
+        </header>
+
+        <div id="loader" class="loader">Loading your bookmarks...</div>
+        <div id="bookmarkGrid" class="bookmark-grid"></div>
+    </div>
+
+    <script>
+        let bookmarks = [];
+        let currentFilter = 'all';
+
+        async function init() {
+            try {
+                // Use the data loaded from bookmarks.js
+                if (typeof bookmarkData !== 'undefined') {
+                    bookmarks = bookmarkData;
+                    render();
+                } else {
+                    throw new Error('bookmarkData not found');
+                }
+            } catch (error) {
+                console.error('Error loading bookmarks:', error);
+                document.getElementById('loader').innerText = 'Error loading bookmarks. Make sure bookmarks.js exists and is valid.';
+            }
+        }
+
+        function render() {
+            const grid = document.getElementById('bookmarkGrid');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+
+            grid.innerHTML = '';
+
+            const filtered = bookmarks.filter(b => {
+                const matchesSearch = b.name.toLowerCase().includes(search) || b.url.toLowerCase().includes(search);
+                const matchesBrowser = currentFilter === 'all' || b.browser === currentFilter;
+                return matchesSearch && matchesBrowser;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">No bookmarks found.</div>';
+                return;
+            }
+
+            filtered.forEach(b => {
+                const card = document.createElement('a');
+                card.href = b.url;
+                card.target = '_blank';
+                card.className = `bookmark-card ${b.browser.toLowerCase()}`;
+
+                card.innerHTML = `
+                    <div>
+                        <h3>${b.name || 'Untitled'}</h3>
+                        <div class="url">${b.url}</div>
+                    </div>
+                    <div class="bookmark-footer">
+                        <span class="folder-tag">${b.folder || 'Root'}</span>
+                        <span style="color: ${b.browser === 'Chrome' ? 'var(--chrome-color)' : 'var(--edge-color)'}; font-weight: 600;">
+                            ${b.browser}
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', render);
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelector('.filter-btn.active').classList.remove('active');
+                btn.classList.add('active');
+                currentFilter = btn.dataset.browser;
+                render();
+            });
+        });
+
+        // Focus search on '/'
+        document.addEventListener('keydown', (e) => {
+            if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+
+        init();
+    </script>
+</body>
+
+</html>
